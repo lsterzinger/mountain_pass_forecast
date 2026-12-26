@@ -248,7 +248,7 @@ function loadLive(p, token) {
   }).catch(() => ok() && chains.replaceChildren(h('p', { class: 'sub' }, 'Caltrans chain controls did not load. Use the links above.')));
   api.fetchCameras(p).then((list) => ok() && list.length && cams.replaceChildren(h('section', { class: 'card' }, h('h3', {}, 'Road cameras'),
     h('div', { class: 'cams' }, list.map((c) => {
-      const fig = h('figure', {}, h('img', { src: c.url, alt: `Caltrans camera: ${c.name}`, loading: 'lazy', referrerpolicy: 'no-referrer' }),
+      const fig = h('figure', {}, h('img', { src: c.url, alt: `Caltrans camera: ${c.name}`, referrerpolicy: 'no-referrer' }),
         h('figcaption', {}, `${c.name} · ${c.mi.toFixed(1)} mi from the summit`));
       fig.firstChild.addEventListener('error', () => fig.remove());
       return fig;

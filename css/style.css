@@ -80,7 +80,7 @@ table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-nu
 th, td { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; font-weight: 400; }
 thead th { color: var(--ink2); position: sticky; top: 0; background: var(--surface); }
 .cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 10px; }
-.cams figure { margin: 0; } .cams img { width: 100%; border-radius: 8px; display: block; background: var(--grid); }
+.cams figure { margin: 0; } .cams img { width: 100%; border-radius: 8px; display: block; background: var(--grid); aspect-ratio: 5/4; object-fit: contain; }
 .cams figcaption { font-size: 13px; color: var(--ink2); margin-top: 4px; }
 footer { max-width: 1400px; margin: auto; padding: 8px 20px 32px; color: var(--ink2); font-size: 13px; display: grid; gap: 6px; }
 ul.why { margin: 8px 0 0; padding-left: 18px; font-size: 14px; }
