@@ -1,5 +1,5 @@
-import { TZ } from './api.js';
-import { LEVELS } from './impact.js';
+import { TZ } from './api.js?v=3';
+import { LEVELS } from './impact.js?v=3';
 
 export function h(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);

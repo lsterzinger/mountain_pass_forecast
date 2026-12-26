@@ -1,8 +1,8 @@
 // Every number here is read from impact.js, so this page always matches the ratings.
-import { LEVELS, SLR, T } from './impact.js';
-import { MODELS } from './api.js';
-import { PASSES } from './passes.js';
-import { h, simpleTable } from './charts.js';
+import { LEVELS, SLR, T } from './impact.js?v=3';
+import { CLOSURE_MILES, MODELS } from './api.js?v=3';
+import { PASSES } from './passes.js?v=3';
+import { h, simpleTable } from './charts.js?v=3';
 
 const card = (title, ...kids) => h('section', { class: 'card' }, h('h3', {}, title), ...kids);
 const list = (...items) => h('ul', {}, items.map((x) => h('li', {}, x)));
@@ -41,17 +41,17 @@ document.getElementById('doc').append(
     table(['Summit temperature', 'Snow ratio'], SLR.map(([f, r], i) => [`${f}°F${i === 0 ? ' or colder' : i === SLR.length - 1 ? ' or warmer' : ''}`, `${r}:1`]))),
 
   card('How the summaries are chosen', list(
-    'Headline level: the worst HRRR hour in the next 48 hours, or as far as its latest run reaches. If HRRR is missing, GFS, ECMWF, then NBM is used.',
-    'Models agree: the other model’s worst level over the same hours is exactly the same.',
+    `Headline level: the highest level HRRR holds for at least ${T.headlineHours} hours in a row over the next 48 hours, or as far as its latest run reaches. Shorter spikes are listed separately. If HRRR is missing, GFS, ECMWF, then NBM is used.`,
+    'Models agree: the other model reaches exactly the same headline level over the same hours.',
     'Best window: the longest unbroken stretch at the lowest level.',
-    'Daily impact: the middle of the selected models’ worst levels. An even split goes to the worse level. Unless only one model is selected, a day needs at least two.',
+    'Daily impact: the middle of the selected models’ worst hours. An even split goes to the worse level. Unless only one model is selected, a day needs at least two.',
     'Snow chances: the share of 82 ensemble members (31 GEFS, 51 ECMWF) that reach each amount that day.',
-    'Pass list: the worst hour in the next 48 hours from a combined HRRR and GFS feed.',
-    'Chain controls: the strictest Caltrans status on the same route within 15 miles of the summit.')),
+    `Pass list: the highest level held for at least ${T.headlineHours} hours in a row over the next 48 hours, from a combined HRRR and GFS feed.`,
+    `Chain controls: the strictest Caltrans status on the same route within 15 miles of the summit. A closure only counts within ${CLOSURE_MILES} miles; farther ones are listed separately.`)),
 
   card('What the ratings leave out', list(
     'Pavement temperature, plowing, road treatment, traffic, crashes and closures.',
-    'How long bad conditions last. A single hour of heavy snow can set the headline.',
+    'How long bad conditions last beyond that two-hour minimum. Daily and 6-hour ratings still use the worst single hour.',
     'Conditions away from the summit. Every forecast is for the summit point only.')),
 
   card('Data sources',

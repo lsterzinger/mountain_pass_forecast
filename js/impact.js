@@ -18,6 +18,7 @@ export const T = {
   visHours: 72,                 // visibility is ignored beyond this lead time
   blowing: { gust: 35, temp: 32, snow24h: 2 },
   ice: { temp: 30, precip12h: 0.05, maxSnow6h: 1 },
+  headlineHours: 2,             // consecutive hours needed at a level to set the headline
   mix: { allSnow: 32, allRain: 36 }, // °F
 };
 const FREEZING = new Set([56, 57, 66, 67]); // WMO freezing drizzle / rain
@@ -106,11 +107,19 @@ export function topReasons(a, from, to, level) {
   for (let i = from; i < to; i++) if (a.level[i] >= level) for (const w of a.why[i]) c.set(w, (c.get(w) ?? 0) + 1);
   return [...c].sort((x, y) => y[1] - x[1]).slice(0, 3).map((x) => x[0]);
 }
-// Longest unbroken stretch at exactly `level`, as [start, end).
-export function longestRun(levels, level) {
+// Highest level held for at least `hours` consecutive hours. Shorter spikes are reported separately.
+export function sustained(levels, hours = T.headlineHours) {
+  for (let lv = 3; lv > 0; lv--) {
+    const run = longestRun(levels, (x) => x != null && x >= lv);
+    if (run && run[1] - run[0] >= hours) return lv;
+  }
+  return levels.some((x) => x != null) ? 0 : null;
+}
+// Longest unbroken stretch that passes `test`, as [start, end).
+export function longestRun(levels, test) {
   let best = null, s = -1;
   for (let i = 0; i <= levels.length; i++) {
-    if (levels[i] === level) { if (s < 0) s = i; }
+    if (i < levels.length && test(levels[i])) { if (s < 0) s = i; }
     else if (s >= 0) { if (!best || i - s > best[1] - best[0]) best = [s, i]; s = -1; }
   }
   return best;

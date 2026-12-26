@@ -39,4 +39,6 @@ Link to a pass with its id, for example `#snoqualmie`.
 
 ## Updating the live site
 
-The custom domain caches CSS and JavaScript for 4 hours. After changing `css/style.css`, `js/app.js` or `js/methods.js`, raise the `?v=` number in `index.html` and `methods.html` so visitors get the new file right away. Changes to the other `js/` files can take up to 4 hours to appear.
+The custom domain caches CSS and JavaScript for 4 hours. After changing any of those files, raise the version everywhere so browsers fetch a matching set:
+
+    sed -i '' 's/?v=3/?v=4/g' index.html methods.html js/*.js

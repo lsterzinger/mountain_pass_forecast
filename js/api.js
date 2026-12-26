@@ -1,4 +1,4 @@
-import { T, assess, snowInches } from './impact.js';
+import { T, assess, snowInches } from './impact.js?v=3';
 
 export const TZ = 'America/Los_Angeles';
 // Colour slot belongs to the model and never changes when others are hidden.
@@ -14,6 +14,10 @@ const VARS = { temp: 'temperature_2m', precip: 'precipitation', gust: 'wind_gust
 const UNITS = { temperature_unit: 'fahrenheit', wind_speed_unit: 'mph', precipitation_unit: 'inch', timeformat: 'unixtime', timezone: TZ };
 const meters = (ft) => Math.round(ft * 0.3048);
 
+// Open-Meteo stamps precipitation, gusts and the precipitation part of weather codes at the END of
+// the hour they cover. Move them back so index i always means the hour starting at time[i].
+const hourStart = (a) => [...a.slice(1), null];
+const ENDS = new Set(['precip', 'gust', 'code']);
 const cache = new Map();
 async function getJSON(url, ttlMin = 10) {
   const hit = cache.get(url);
@@ -43,7 +47,10 @@ export async function fetchForecast(p) {
   const visEnd = Date.now() / 1000 + T.visHours * 3600;
   for (const m of MODELS) {
     const raw = {};
-    for (const [k, v] of Object.entries(VARS)) raw[k] = hourly[`${v}_${m.id}`] ?? hourly.time.map(() => null);
+    for (const [k, v] of Object.entries(VARS)) {
+      const a = hourly[`${v}_${m.id}`] ?? hourly.time.map(() => null);
+      raw[k] = ENDS.has(k) ? hourStart(a) : a;
+    }
     raw.vis = raw.vis.map((v, i) => (hourly.time[i] <= visEnd ? v : null));
     if (raw.temp.some((x) => x != null)) models[m.key] = assess(raw);
   }
@@ -58,7 +65,7 @@ export async function fetchOverview(passes) {
   const all = await getJSON(`https://api.open-meteo.com/v1/forecast?${q}`, 30);
   return all.map(({ hourly: h }) => ({
     time: h.time,
-    ...assess({ temp: h[VARS.temp], precip: h[VARS.precip], gust: h[VARS.gust], vis: h[VARS.vis], code: h[VARS.code] }),
+    ...assess({ temp: h[VARS.temp], precip: hourStart(h[VARS.precip]), gust: hourStart(h[VARS.gust]), vis: h[VARS.vis], code: hourStart(h[VARS.code]) }),
   }));
 }
 
@@ -73,7 +80,7 @@ export async function fetchEnsemble(p) {
   for (const [k, pr] of Object.entries(hourly)) {
     if (!k.startsWith('precipitation')) continue;
     const t = hourly[k.replace('precipitation', 'temperature_2m')];
-    if (t) out[k.includes('ecmwf') ? 'ecens' : 'gefs'].push(pr.map((x, i) => snowInches(x, t[i])));
+    if (t) out[k.includes('ecmwf') ? 'ecens' : 'gefs'].push(hourStart(pr).map((x, i) => snowInches(x, t[i])));
   }
   return out;
 }
@@ -96,6 +103,8 @@ const miles = (p, l) => {
   const la = parseFloat(l.latitude), lo = parseFloat(l.longitude);
   return Math.hypot((la - p.lat) * 69, (lo - p.lon) * 69 * Math.cos((p.lat * Math.PI) / 180));
 };
+// A closure farther away than this is on another stretch of the route.
+export const CLOSURE_MILES = 6;
 const KNOWN = { 'R-0': 0, 'R-1': 1, 'R-2': 2, 'R-3': 3, RC: 4, 'ROAD CLOSED': 4 };
 async function district(p, kind, prop, file) {
   const res = await Promise.allSettled(p.ct.map((d) =>

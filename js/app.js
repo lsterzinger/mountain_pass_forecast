@@ -1,7 +1,7 @@
-import { PASSES, STATES, roadLinks, normallyClosed } from './passes.js';
-import * as api from './api.js';
-import { LEVELS, T, consensus, cumulative, longestRun, maxOf, minOf, quantile, sumOf, topReasons } from './impact.js';
-import { h, fmtHour, fmtDay, impactChart, lineChart, simpleTable } from './charts.js';
+import { PASSES, STATES, roadLinks, normallyClosed } from './passes.js?v=3';
+import * as api from './api.js?v=3';
+import { LEVELS, T, consensus, cumulative, longestRun, maxOf, minOf, quantile, sumOf, sustained, topReasons } from './impact.js?v=3';
+import { h, fmtHour, fmtDay, impactChart, lineChart, simpleTable } from './charts.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main');
@@ -28,7 +28,7 @@ for (const [st, label] of Object.entries(STATES)) {
   }
   $('pick').append(group);
 }
-$('list').prepend(h('p', { class: 'sub', style: 'padding:0 10px' }, 'Worst impact and new snow, next 48 hours'));
+$('list').prepend(h('p', { class: 'sub', style: 'padding:0 10px' }, 'Travel impact and new snow, next 48 hours'));
 $('pick').addEventListener('change', (e) => { location.hash = e.target.value; });
 
 async function loadOverview() {
@@ -37,7 +37,7 @@ async function loadOverview() {
     all.forEach((a, k) => {
       const p = PASSES[k], i = nowIndex(a.time), cut = (x) => x.slice(i, i + 48);
       const closed = normallyClosed(p);
-      slots[p.id].replaceChildren(closed ? h('small', {}, 'Usually closed') : badge(maxOf(cut(a.level))));
+      slots[p.id].replaceChildren(closed ? h('small', {}, 'Usually closed') : badge(sustained(cut(a.level))));
       slots[p.id].parentElement.lastChild.textContent = inch(sumOf(cut(a.snow)) ?? 0);
     });
   } catch (e) { console.warn('Overview failed:', e.message); }
@@ -116,19 +116,21 @@ function hero() {
   if (!key) return h('div', { class: 'note' }, 'No short-range model data is available right now.');
   const m = models[key], info = api.MODELS.find((x) => x.key === key);
   const hours = m.level.filter((x) => x != null).length;
-  const worst = maxOf(m.level), best = minOf(m.level);
-  const others = api.MODELS.filter((x) => x.short && x.key !== key && models[x.key]).map((x) => ({ name: x.name, lv: maxOf(models[x.key].level.slice(0, hours)) }));
+  const worst = sustained(m.level), peak = maxOf(m.level), best = minOf(m.level);
+  const others = api.MODELS.filter((x) => x.short && x.key !== key && models[x.key]).map((x) => ({ name: x.name, lv: sustained(models[x.key].level.slice(0, hours)) }));
   const agree = others.filter((o) => o.lv === worst).length;
-  const worstRun = longestRun(m.level, worst), bestRun = longestRun(m.level, best);
+  const worstRun = longestRun(m.level, (x) => x != null && x >= worst), bestRun = longestRun(m.level, (x) => x === best);
+  const spike = peak > worst ? longestRun(m.level, (x) => x === peak) : null;
   const tile = (label, v) => h('div', {}, h('span', {}, label), h('b', {}, v));
   const fz = minOf(m.fz), g = maxOf(m.gust), vis = minOf(m.vis);
   return h('section', { class: 'card hero' },
-    h('div', {}, h('p', { class: 'sub' }, `Worst travel impact, next ${hours} hours (${info.name})`),
+    h('div', {}, h('p', { class: 'sub' }, `Travel impact, next ${hours} hours (${info.name})`),
       h('div', { class: 'big' }, h('i', { class: LEVELS[worst].cls }), LEVELS[worst].name),
       h('ul', { class: 'why' },
         worst > 0 && h('li', {}, `${cap(topReasons(m, 0, m.level.length, worst).join(', '))}: ${span(time, worstRun)}`),
+        spike && h('li', {}, `Brief spike to ${LEVELS[peak].name.toLowerCase()} around ${fmtHour(time[spike[0]])}: ${topReasons(m, spike[0], spike[1], peak).join(', ')}`),
         worst !== best && h('li', {}, `Best window: ${span(time, bestRun)} (${LEVELS[best].name.toLowerCase()})`),
-        worst === best && h('li', {}, 'No better or worse window in this period'),
+        worst === best && !spike && h('li', {}, 'No better or worse window in this period'),
         others.length > 0 && h('li', {}, `${agree} of ${others.length} other models agree (${others.map((o) => `${o.name}: ${LEVELS[o.lv]?.name.toLowerCase() ?? 'no data'}`).join(', ')})`))),
     h('div', { class: 'tiles' },
       tile('New snow', inch(sumOf(m.snow) ?? 0)), tile('Rain', `${(sumOf(m.rain) ?? 0).toFixed(2)}"`),
@@ -238,11 +240,14 @@ function loadLive(p, token) {
   api.fetchChains(p).then((list) => {
     if (!ok()) return;
     if (!list.length) return chains.replaceChildren(h('p', { class: 'sub' }, `Caltrans has no chain control points on ${p.route} within 15 miles.`));
-    const w = list.reduce((a, b) => (b.rank > a.rank ? b : a));
+    const far = list.filter((x) => x.rank === 4 && x.mi > api.CLOSURE_MILES);
+    const near = list.filter((x) => !far.includes(x));
+    const w = (near.length ? near : [{ rank: 0 }]).reduce((a, b) => (b.rank > a.rank ? b : a));
     const lv = w.rank === 0 && normallyClosed(p) ? 1 : [0, 1, 2, 3, 3][w.rank];
     chains.replaceChildren(h('details', { class: `note l${lv}` },
       h('summary', {}, h('strong', {}, w.rank ? `${w.rank === 4 ? 'Road closed' : `Chain control ${w.status}`} on ${p.route} near the pass` : normallyClosed(p) ? `No chain controls listed on ${p.route}, but the road may be closed for the season` : `No chain controls reported on ${p.route} near the pass`),
         w.rank ? ` at ${w.name}, ${w.mi < 0.5 ? 'at the summit' : `${w.mi.toFixed(1)} mi from the summit`}` : '', ' (Caltrans, live)'),
+      far.length ? h('p', { class: 'sub' }, `Closures elsewhere on ${p.route}: ${far.map((x) => `${x.name} (${Math.round(x.mi)} mi)`).join(', ')}`) : '',
       w.rank && w.text ? h('p', { class: 'sub' }, w.text) : '',
       h('div', { class: 'scroll' }, simpleTable(['Location', 'Direction', 'From summit', 'Status', 'Since'], list.slice(0, 14).map((x) => [x.name, x.dir, `${x.mi.toFixed(1)} mi`, x.status, x.at])))));
   }).catch(() => ok() && chains.replaceChildren(h('p', { class: 'sub' }, 'Caltrans chain controls did not load. Use the links above.')));
