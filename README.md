@@ -33,7 +33,7 @@ Link to a pass with its id, for example `#snoqualmie`.
 
 ## Limits
 
-- Impact levels are a heuristic, not an official scale, and have not been checked against past closures.
+- Impact levels are a heuristic, not an official scale, and have not been checked against past closures. See [VALIDATION.md](VALIDATION.md) for what has been checked.
 - WSDOT and ODOT live data need API keys, which can't be kept secret on a static site. Those passes link to the DOT page instead.
 - Open-Meteo's free tier is for non-commercial use, with a daily request limit per visitor IP address.
 
