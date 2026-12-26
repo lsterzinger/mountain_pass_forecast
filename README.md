@@ -1,6 +1,6 @@
 # West Coast Pass Forecast
 
-**Live site:** https://lsterzinger.github.io/mountain_pass_forecast/
+**Live site:** https://lucassterzinger.com/mountain_pass_forecast/
 
 Weather travel impacts for 31 highway mountain passes in Washington, Oregon and California. It is a static site with no build step, no API keys and no dependencies.
 
