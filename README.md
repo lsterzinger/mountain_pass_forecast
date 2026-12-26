@@ -36,3 +36,7 @@ Link to a pass with its id, for example `#snoqualmie`.
 - Impact levels are a heuristic, not an official scale, and have not been checked against past closures.
 - WSDOT and ODOT live data need API keys, which can't be kept secret on a static site. Those passes link to the DOT page instead.
 - Open-Meteo's free tier is for non-commercial use, with a daily request limit per visitor IP address.
+
+## Updating the live site
+
+The custom domain caches CSS and JavaScript for 4 hours. After changing `css/style.css`, `js/app.js` or `js/methods.js`, raise the `?v=` number in `index.html` and `methods.html` so visitors get the new file right away. Changes to the other `js/` files can take up to 4 hours to appear.
